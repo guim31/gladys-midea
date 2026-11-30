@@ -208,13 +208,14 @@ export function cdFormat(model, state) {
 }
 
 /**
- * The format known after one more state: an encoding the state cannot tell
- * keeps the previous one, and a unit once seen forced stays forced.
+ * The format known after one more state: the first encoding a state tells
+ * is kept, and a unit once seen forced stays forced.
  * @param {{ encoding: string|null, forced: boolean }|null} previous
  * @param {{ encoding: string|null, forced: boolean }|null} next cdFormat()
  */
 export function mergeFormat(previous, next) {
-  const encoding = next?.encoding ?? previous?.encoding ?? null;
+  // Once known, the encoding of a unit never changes: a stray frame cannot flip it.
+  const encoding = previous?.encoding ?? next?.encoding ?? null;
   const forced =
     encoding === 'new' &&
     (Boolean(next?.forced) || (previous?.encoding === 'new' && Boolean(previous?.forced)));
