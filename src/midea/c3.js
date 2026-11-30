@@ -64,8 +64,8 @@ export function buildC3Frame(
 }
 
 /** The appliance query: its answer gives the message protocol version. */
-export function getApplianceCommand(appliance = APPLIANCE.HEAT_PUMP) {
-  return buildC3Frame(MESSAGE_TYPE.QUERY_APPLIANCE, new Array(19).fill(0), { appliance });
+export function getApplianceCommand() {
+  return buildC3Frame(MESSAGE_TYPE.QUERY_APPLIANCE, new Array(19).fill(0));
 }
 
 /** Query one body type (BASIC, UNIT, ECO, SILENCE). */
@@ -345,5 +345,5 @@ export const answersBody = (bodyType) => (frame) =>
   [MESSAGE_TYPE.SET, MESSAGE_TYPE.QUERY].includes(frame[9]) &&
   frame[10] === bodyType;
 
-export const isApplianceAnswer = (frame, appliance = APPLIANCE.HEAT_PUMP) =>
-  frame[2] === appliance && frame[9] === MESSAGE_TYPE.QUERY_APPLIANCE;
+export const isApplianceAnswer = (frame) =>
+  frame[2] === APPLIANCE.HEAT_PUMP && frame[9] === MESSAGE_TYPE.QUERY_APPLIANCE;

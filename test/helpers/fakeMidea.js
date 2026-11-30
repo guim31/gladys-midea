@@ -738,19 +738,21 @@ const DEFAULT_WATER_HEATER = {
 export function waterHeaterBody(state, format = 'new') {
   const old = (value) => Math.round(value * 2 + 30);
   const plain = (value) => (value < 0 ? value + 256 : value) & 0xff;
-  const t = format === 'old' ? old : plain;
+  const fahrenheit = (value) => Math.round((value * 9) / 5 + 32);
+  // A unit displaying °F sends every temperature in °F.
+  const t = state.fahrenheit ? fahrenheit : format === 'old' ? old : plain;
   const body = new Array(state.extended ? 69 : 36).fill(0);
   body[0] = 0x01;
   body[1] = 0x01;
   const legacyBits = { 1: 0x02, 2: 0x04, 3: 0x08 };
   body[2] = (state.power ? 0x01 : 0) | (legacyBits[state.mode] ?? 0) | 0x10;
   body[3] = t(state.target);
-  body[4] = format === 'forced' ? old(state.current) : t(state.current);
+  body[4] = format === 'forced' && !state.fahrenheit ? old(state.current) : t(state.current);
   // A probe the tank lacks reads 0, whatever the format.
   body[5] = state.top ? t(state.top) : 0;
   body[6] = state.bottom ? t(state.bottom) : 0;
   body[7] = t(30);
-  body[8] = format === 'forced' ? Math.round((state.outdoor * 9) / 5 + 32) : t(state.outdoor);
+  body[8] = format === 'forced' ? fahrenheit(state.outdoor) : t(state.outdoor);
   body[9] = t(60);
   body[10] = t(state.max);
   body[11] = t(state.min);
@@ -825,6 +827,8 @@ export class FakeWaterHeater extends FakeMidea {
         power: Boolean(body[2] & 1),
         mode: body[3],
         target: this.format === 'old' ? (raw - 30) / 2 : raw,
+        // What the unit would make of a setpoint in another encoding.
+        rawTarget: raw,
       });
       // The echo of a control (CD01 layout): the unit's hysteresis is 3.
       return [cdFrame(0x02, [0x01, 0x01, body[2], body[3], body[4], 3, 1, 0, 0])];

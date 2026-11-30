@@ -819,7 +819,7 @@ export class MideaHub {
       }
       record.rawCaps = summarizeWaterHeater(state, format);
       record.caps = record.rawCaps;
-      record.state = waterHeaterReading(record, state);
+      record.state = waterHeaterReading(record, state).state;
       record.capsQueried = true;
       return;
     }
@@ -1140,7 +1140,10 @@ export class MideaHub {
           ? { state: decodeA1Response(await this.probe(record)).state, extra: {} }
           : isWaterHeater(record)
             ? {
-                state: waterHeaterReading(record, decodeCdResponse(await this.probe(record)).state),
+                state: await this.waterHeaterState(
+                  record,
+                  decodeCdResponse(await this.probe(record)).state,
+                ),
                 extra: {},
               }
             : await this.readAc(record);
@@ -1520,7 +1523,8 @@ export class MideaHub {
         ...settings,
         encoding: record.caps.encoding,
         trValue: record.trValue,
-        maxTemperature: record.caps.max,
+        // tsMax: the unit's current limit, as midea-local sends it.
+        maxTemperature: record.state.temps?.max > 0 ? record.state.temps.max : record.caps.max,
       },
       { protocol: record.protocol ?? 0 },
     );
@@ -1545,12 +1549,22 @@ export class MideaHub {
     await this.applyReading(record, assumeWaterHeater(record.state, settings));
   }
 
+  /** A water heater state in °C; what it teaches of the format is saved. */
+  async waterHeaterState(record, state) {
+    const reading = waterHeaterReading(record, state);
+    if (reading.changed) {
+      logger.info(`${this.label(record)}: temperature format ${JSON.stringify(record.caps)}`);
+      await this.save();
+    }
+    return reading.state;
+  }
+
   /** The state a water heater pushes (notify2) after a change made on the unit. */
   async waterHeaterPush(record, frame) {
     try {
       const decoded = decodeCdResponse(frame);
       if (decoded.kind === 'state' && record.capsQueried) {
-        await this.applyReading(record, waterHeaterReading(record, decoded.state));
+        await this.applyReading(record, await this.waterHeaterState(record, decoded.state));
         return;
       }
     } catch (err) {

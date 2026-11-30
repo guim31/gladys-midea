@@ -95,8 +95,10 @@ export function setCdCommand(settings, extra) {
       settings.mode & 0xff,
       target & 0xff,
       tr,
-      // openPTC, ptcTemp and the flags byte: midea-local sends them cleared on
-      // a plain set (an echoed openPTC = 1 must not be replayed).
+      // openPTC, ptcTemp and the flags byte: cleared, as midea-local sends
+      // them (it keeps only the hysteresis of an echo: an echoed openPTC = 1
+      // must not be replayed). The Lua plugin also sends the mute bit here:
+      // a command may thus end a mute set in the app, as with midea-local.
       0x00,
       0x00,
       0x00,
@@ -174,14 +176,17 @@ export function parseCdState(body) {
 }
 
 /**
- * The temperature format of a unit: `{ encoding, forced }`. `encoding` is
- * midea-local's choice for the models it lists, otherwise read from the
- * frame; `forced` marks the new-protocol units that still send the tank
- * temperature in the older encoding and the outdoor one in °F (midea-local's
- * RSJRAC06 and RSJRAC07, seen in its real captures): for a model it does not
- * list, the tank temperature is checked against the top and bottom probes,
- * which every format sends in plain °C. Null while the frame cannot tell
- * (limits still at 0 at start-up).
+ * The temperature format a state shows: `{ encoding, forced }`. `encoding`
+ * is midea-local's choice for the models it lists, otherwise read from the
+ * frame (a limit of 100 or more can only be `2 × °C + 30`); `forced` marks
+ * the new-protocol units that still send the tank temperature in the older
+ * encoding and the outdoor one in °F (midea-local's RSJRAC06 and RSJRAC07,
+ * seen in its real captures): their tank temperature reads 100 or more from
+ * 35 °C on, which no plain °C tank reaches. A unit displaying °F sends °F
+ * bytes that tell nothing of its °C encoding: `encoding` null. Null while the
+ * frame cannot tell (limits still at 0 at start-up). One state may not tell
+ * everything (a forced tank below 35 °C): mergeFormat() keeps what earlier
+ * states told.
  * @param {string} model
  * @param {object} state a parseCdState() result
  */
@@ -189,29 +194,35 @@ export function cdFormat(model, state) {
   if (NEW_PROTOCOL_MODELS.has(model)) {
     return { encoding: 'new', forced: FORCED_TEMPERATURE_MODELS.has(model) };
   }
-  const { max, min, target, current, top, bottom } = state.raw;
+  if (state.fahrenheit) {
+    return { encoding: null, forced: false };
+  }
+  const { max, min, target, current } = state.raw;
   if (Math.max(max, min, target) >= 100) {
     return { encoding: 'old', forced: false };
   }
   if (max === 0) {
     return null;
   }
-  const probes = [top, bottom].filter((value) => value > 0);
-  if (probes.length === 0) {
-    // No probe to compare with: no tank reaches 100 °C.
-    return { encoding: 'new', forced: current >= 100 };
-  }
-  const reference = probes.reduce((sum, value) => sum + value, 0) / probes.length;
-  return {
-    encoding: 'new',
-    forced: Math.abs(fromOld(current) - reference) < Math.abs(current - reference),
-  };
+  return { encoding: 'new', forced: current >= 100 };
+}
+
+/**
+ * The format known after one more state: an encoding the state cannot tell
+ * keeps the previous one, and a unit once seen forced stays forced.
+ * @param {{ encoding: string|null, forced: boolean }|null} previous
+ * @param {{ encoding: string|null, forced: boolean }|null} next cdFormat()
+ */
+export function mergeFormat(previous, next) {
+  const encoding = next?.encoding ?? previous?.encoding ?? null;
+  const forced =
+    encoding === 'new' &&
+    (Boolean(next?.forced) || (previous?.encoding === 'new' && Boolean(previous?.forced)));
+  return { encoding, forced };
 }
 
 const fromFahrenheit = (value) => Math.round(((value - 32) * 5 * 10) / 9) / 10;
-function fromOld(value) {
-  return (value - 30) / 2;
-}
+const fromOld = (value) => (value - 30) / 2;
 // A plain °C byte above 127 can only be a frost: two's complement.
 const signed = (value) => (value > 127 ? value - 256 : value);
 

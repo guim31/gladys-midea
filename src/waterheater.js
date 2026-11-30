@@ -14,7 +14,7 @@
 // -----------------------------------------------------------------------------
 
 import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { celsius, cdModeTable, selectableModes } from './midea/cd.js';
+import { cdFormat, cdModeTable, celsius, mergeFormat, selectableModes } from './midea/cd.js';
 
 export const WATER_HEATER_TYPE = 'water-heater';
 
@@ -168,9 +168,21 @@ export function summarizeWaterHeater(state, format) {
   };
 }
 
-/** A state with its temperatures in °C, as the record keeps it. */
+/**
+ * A state with its temperatures in °C, as the record keeps it. The format is
+ * checked on every state (a unit first read while displaying °F, a forced
+ * unit first read below 35 °C): `changed` says the caps learnt something.
+ * @returns {{ state: object, changed: boolean }}
+ */
 export function waterHeaterReading(record, state) {
-  return { ...state, temps: celsius(state, record.caps) };
+  const format = mergeFormat(record.caps, cdFormat(record.model, state));
+  const changed = format.encoding !== record.caps.encoding || format.forced !== record.caps.forced;
+  if (changed) {
+    Object.assign(record.caps, format);
+  }
+  // Without a known encoding, only a °F state can be read.
+  const readable = state.fahrenheit || format.encoding !== null;
+  return { state: { ...state, temps: readable ? celsius(state, format) : null }, changed };
 }
 
 /**
@@ -318,6 +330,9 @@ export function waterHeaterCommand(record, key, value) {
   }
   if (state.fahrenheit) {
     throw new Error('The water heater displays °F: switch it to °C to control it from Gladys');
+  }
+  if (!caps.encoding || !state.temps) {
+    throw new Error('The temperature format of this water heater is not known yet');
   }
   const table = cdModeTable(caps.extended);
   const current = table[state.mode] ? state.mode : 0;

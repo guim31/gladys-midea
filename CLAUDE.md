@@ -319,8 +319,10 @@ transport }` ; l'ack d'une action donne `data.message`, celui d'un widget `data.
   de 25 octets (le corps historique de 8 octets fige la consigne à 0 sur les RSJRAC, issue 468 de midea-local).
   **Trois formats de température** : ancien `2 × °C + 30`, °C simples, et le cas « forcé » des RSJRAC06/07
   (consigne en °C, eau en ancien encodage, air en °F : visible dans les vraies trames des tests de midea-local).
-  midea-local choisit par modèle et met l'ancien encodage par défaut ; ici, un modèle inconnu est reconnu sur sa
-  trame (`cdFormat` : borne ≥ 100 → ancien ; sinon eau comparée aux sondes haut/bas, toujours en °C). L'écho
+  midea-local choisit par modèle et met l'ancien encodage par défaut ; ici, un modèle inconnu est reconnu sur
+  chaque trame (`cdFormat`, `mergeFormat`) : borne ≥ 100 → ancien ; eau ≥ 100 → « forcé », définitivement ;
+  une trame en °F ne dit rien de l'encodage °C (un premier relevé en °F prenait 149 °F pour l'ancien encodage,
+  et une consigne de 50 °C serait partie à 130 : relecture de la PR 24). Encodage inconnu → commandes refusées. L'écho
   d'une commande n'est pas cru (son bit de marche est faux d'après midea-local) : seule l'hystérésis est gardée.
   Mode en `text/select` (valeurs figées `energy-save`, `hybrid`…) : `WATER_HEATER_MODE` du cœur n'a pas
   hybride ni résistance. Vacances, °F affichés : commandes refusées. Désinfection, programmations, B0/B1 non

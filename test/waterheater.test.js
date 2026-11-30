@@ -15,6 +15,7 @@ import {
   celsius,
   decodeCdResponse,
   getCdQueryCommand,
+  mergeFormat,
   selectableModes,
   setCdCommand,
 } from '../src/midea/cd.js';
@@ -149,6 +150,29 @@ test('temperatures: an unknown model gets its format from its own frame', () => 
   const plain = states['extended-boost'];
   assert.deepEqual(cdFormat('RSJRAC02', plain), { encoding: 'new', forced: false });
   assert.deepEqual(celsius(plain, cdFormat('RSJRAC02', plain)).outdoor, -5);
+  // A cold bottom probe does not make a plain °C tank look forced.
+  const cold = { ...plain, raw: { ...plain.raw, current: 55, top: 55, bottom: 12 } };
+  assert.deepEqual(cdFormat('RSJRAC02', cold), { encoding: 'new', forced: false });
+  // °F bytes tell nothing of the °C encoding (149 °F is no older-encoded limit).
+  const fahrenheit = { ...plain, fahrenheit: true, raw: { ...plain.raw, max: 149, target: 122 } };
+  assert.deepEqual(cdFormat('RSJRAC02', fahrenheit), { encoding: null, forced: false });
+  assert.deepEqual(celsius(fahrenheit, { encoding: null, forced: false }).target, 50);
+  // What a state cannot tell is kept from the earlier ones.
+  assert.deepEqual(
+    mergeFormat({ encoding: 'new', forced: true }, { encoding: null, forced: false }),
+    {
+      encoding: 'new',
+      forced: true,
+    },
+  );
+  assert.deepEqual(
+    mergeFormat({ encoding: 'new', forced: true }, { encoding: 'new', forced: false }),
+    {
+      encoding: 'new',
+      forced: true,
+    },
+  );
+  assert.deepEqual(mergeFormat(null, null), { encoding: null, forced: false });
   // Limits still at 0: the format waits for a later frame.
   const empty = { ...plain, raw: { ...plain.raw, max: 0, min: 0, target: 0 } };
   assert.equal(cdFormat('RSJRAC02', empty), null);
@@ -333,6 +357,53 @@ test('commands: refused without sending anything when they cannot be right', asy
   await world.hub.pollAll({ force: true });
   assert.equal((await setValue(world, unit, WH_KEYS.TARGET_TEMPERATURE, 50)).success, false);
   assert.equal(sent(), before);
+});
+
+test('format: a tank first read in °F is shown, then controlled once back in °C (review)', async (t) => {
+  const unit = new FakeWaterHeater({ host: '192.0.2.60', state: { fahrenheit: true, target: 50 } });
+  const world = await createdWorld(t, { units: [unit] });
+  await world.hub.pollAll({ force: true });
+  assert.equal(lastState(world, unit, WH_KEYS.TARGET_TEMPERATURE), 50);
+  const target = featureOf(world, unit, WH_KEYS.TARGET_TEMPERATURE);
+  assert.deepEqual([target.min, target.max], [38, 70]);
+  const before = unit.sets.length;
+  assert.equal((await setValue(world, unit, WH_KEYS.TARGET_TEMPERATURE, 55)).success, false);
+  assert.equal(unit.sets.length, before);
+  // Back in °C: plain bytes, never 2 × 50 + 30.
+  unit.state.fahrenheit = false;
+  await world.hub.pollAll({ force: true });
+  assert.equal(lastState(world, unit, WH_KEYS.TARGET_TEMPERATURE), 50);
+  await setValue(world, unit, WH_KEYS.TARGET_TEMPERATURE, 52);
+  assert.equal(unit.state.rawTarget, 52);
+});
+
+test('format: a forced tank first read below 35 °C is recognised later, for good', async (t) => {
+  const unit = new FakeWaterHeater({
+    host: '192.0.2.60',
+    format: 'forced',
+    state: { current: 30 },
+  });
+  const world = await createdWorld(t, { units: [unit] });
+  unit.state.current = 52;
+  await world.hub.pollAll({ force: true });
+  assert.equal(lastState(world, unit, WH_KEYS.WATER_TEMPERATURE), 52);
+  assert.equal(lastState(world, unit, WH_KEYS.OUTDOOR_TEMPERATURE), 12.2);
+  unit.state.current = 30;
+  await world.hub.pollAll({ force: true });
+  assert.equal(lastState(world, unit, WH_KEYS.WATER_TEMPERATURE), 30);
+  assert.deepEqual(
+    [world.hub.records.get(unit.id).caps.encoding, world.hub.records.get(unit.id).caps.forced],
+    ['new', true],
+  );
+});
+
+test('commands: tsMax is the unit current limit', async (t) => {
+  const unit = new FakeWaterHeater({ host: '192.0.2.60' });
+  const world = await createdWorld(t, { units: [unit] });
+  unit.state.max = 65;
+  await world.hub.pollAll({ force: true });
+  await setValue(world, unit, WH_KEYS.TARGET_TEMPERATURE, 50);
+  assert.equal(unit.sets.at(-1)[23], 65);
 });
 
 test('notifications: a change made on the unit is taken at once', async (t) => {
