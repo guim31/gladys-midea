@@ -177,6 +177,11 @@ export class FakeMidea {
     return { token: this.token.toString('hex'), key: this.key.toString('hex') };
   }
 
+  /** The 32-character serial number; characters 9 to 16 are the model. */
+  serialText() {
+    return `000000P0000000Q1AABBCC${this.id.toString(16).slice(-6).toUpperCase()}0000`;
+  }
+
   /** The unit's answer to the discovery request. */
   discoveryReply() {
     const reply = Buffer.alloc(41 + this.ssid.length + 16);
@@ -187,11 +192,7 @@ export class FakeMidea {
         reply[index] = Number(part);
       });
     reply.writeUInt32LE(6444, 4);
-    Buffer.from(
-      `000000P0000000Q1AABBCC${this.id.toString(16).slice(-6).toUpperCase()}0000`
-        .padEnd(32, '0')
-        .slice(0, 32),
-    ).copy(reply, 8);
+    Buffer.from(this.serialText().padEnd(32, '0').slice(0, 32)).copy(reply, 8);
     reply[40] = this.ssid.length;
     Buffer.from(this.ssid).copy(reply, 41);
     const encrypted = encryptEcb(reply);
@@ -698,6 +699,135 @@ export class FakeDehumidifier extends FakeMidea {
         waterLevelSet: body[13],
       });
       return [this.frame(FRAME_TYPE.CONTROL, dehumidifierBody(this.state))];
+    }
+    return [];
+  }
+}
+
+// --- Heat pump water heaters (appliance 0xCD) ------------------------------------
+
+const DEFAULT_WATER_HEATER = {
+  power: true,
+  mode: 1,
+  target: 55,
+  current: 52,
+  top: 54,
+  bottom: 47,
+  outdoor: 12,
+  max: 70,
+  min: 38,
+  compressor: true,
+  topHeater: false,
+  bottomHeater: false,
+  electricHeaterSupport: true,
+  errorCode: 0,
+  vacation: false,
+  fahrenheit: false,
+  // Extended status: capability flags (boost 0x01, silent 0x02, electric 0x08).
+  extended: true,
+  capabilities: 0x0b,
+  heatPumpMode: true,
+};
+
+/**
+ * The general state body (type 0x01) of a water heater, in one of the three
+ * temperature formats: `new` (plain °C), `old` (2 × °C + 30) and `forced`
+ * (plain setpoint, older-encoded tank temperature, outdoor in °F: the
+ * RSJRAC06/07 captures of midea-local).
+ */
+export function waterHeaterBody(state, format = 'new') {
+  const old = (value) => Math.round(value * 2 + 30);
+  const plain = (value) => (value < 0 ? value + 256 : value) & 0xff;
+  const t = format === 'old' ? old : plain;
+  const body = new Array(state.extended ? 69 : 36).fill(0);
+  body[0] = 0x01;
+  body[1] = 0x01;
+  const legacyBits = { 1: 0x02, 2: 0x04, 3: 0x08 };
+  body[2] = (state.power ? 0x01 : 0) | (legacyBits[state.mode] ?? 0) | 0x10;
+  body[3] = t(state.target);
+  body[4] = format === 'forced' ? old(state.current) : t(state.current);
+  // A probe the tank lacks reads 0, whatever the format.
+  body[5] = state.top ? t(state.top) : 0;
+  body[6] = state.bottom ? t(state.bottom) : 0;
+  body[7] = t(30);
+  body[8] = format === 'forced' ? Math.round((state.outdoor * 9) / 5 + 32) : t(state.outdoor);
+  body[9] = t(60);
+  body[10] = t(state.max);
+  body[11] = t(state.min);
+  body[20] = state.errorCode;
+  body[27] =
+    (state.bottomHeater ? 0x01 : 0) | (state.topHeater ? 0x02 : 0) | (state.compressor ? 0x08 : 0);
+  body[28] = (state.electricHeaterSupport ? 0x01 : 0) | (state.mode === 4 ? 0x20 : 0);
+  body[35] = (state.vacation ? 0x01 : 0) | (state.fahrenheit ? 0x80 : 0);
+  if (state.extended) {
+    body[52] = { 5: 0x04, 9: 0x10, 10: 0x20 }[state.mode] ?? 0;
+    body[53] = state.heatPumpMode ? 1 : 0;
+    body[54] = 1;
+    body[66] = state.capabilities;
+  }
+  return body;
+}
+
+/** A CD frame: the C3 layout, appliance byte 0xCD. */
+export function cdFrame(messageType, body, protocol = 3) {
+  const frame = c3Frame(messageType, body, protocol);
+  frame[2] = 0xcd;
+  let sum = 0;
+  for (const byte of frame.subarray(1, frame.length - 1)) sum += byte;
+  frame[frame.length - 1] = (~sum + 1) & 0xff;
+  return frame;
+}
+
+export class FakeWaterHeater extends FakeMidea {
+  /**
+   * @param {object} options FakeMidea options, and:
+   * @param {object} [options.state] DEFAULT_WATER_HEATER overrides
+   * @param {'new'|'old'|'forced'} [options.format]
+   * @param {string} [options.model]
+   */
+  constructor({ state = {}, format = 'new', model = 'RSJRAC02', ...options } = {}) {
+    super({ ...options, type: 0xcd, caps: null });
+    this.state = { ...DEFAULT_WATER_HEATER, ...state };
+    this.format = format;
+    this.model = model;
+    this.frames = [];
+    this.sets = [];
+  }
+
+  serialText() {
+    // A real 0xCD serial: 0000CD311 + model + made-up digits.
+    return `0000CD311${this.model.padEnd(8, '0').slice(0, 8)}${this.id.toString(16).slice(-6).toUpperCase()}000000000`;
+  }
+
+  /** Push the state (notify2) without request, as the unit does after a change on it. */
+  push() {
+    this.send(this.latest.session, this.latest.socket, cdFrame(0x05, this.body()));
+  }
+
+  body() {
+    return waterHeaterBody(this.state, this.format);
+  }
+
+  answer(frame) {
+    this.frames.push(frame);
+    const type = frame[9];
+    const body = frame.subarray(10, frame.length - 1);
+    if (type === 0xa0) {
+      return [cdFrame(0xa0, new Array(19).fill(0), 3)];
+    }
+    if (type === 0x03 && body[0] === 0x01) {
+      return [cdFrame(0x03, this.body())];
+    }
+    if (type === 0x02 && body[0] === 0x01) {
+      this.sets.push(Buffer.from(body));
+      const raw = body[4];
+      Object.assign(this.state, {
+        power: Boolean(body[2] & 1),
+        mode: body[3],
+        target: this.format === 'old' ? (raw - 30) / 2 : raw,
+      });
+      // The echo of a control (CD01 layout): the unit's hysteresis is 3.
+      return [cdFrame(0x02, [0x01, 0x01, body[2], body[3], body[4], 3, 1, 0, 0])];
     }
     return [];
   }

@@ -12,8 +12,8 @@
 //       Sends the discovery request to the unit, then reads (never writes) its
 //       capabilities and state; a V3 unit gets its key from the clouds first
 //       (the chosen app, then the other one, as the integration does).
-//       An air conditioner (0xAC), a heat pump (0xC3) and a dehumidifier
-//       (0xA1) are read.
+//       An air conditioner (0xAC), a heat pump (0xC3), a dehumidifier
+//       (0xA1) and a water heater (0xCD) are read.
 //
 //   MIDEA_TOKEN=… MIDEA_KEY=… node scripts/probe.mjs --host 192.168.1.61
 //       A V3 unit with the token and key known elsewhere (e.g. Home
@@ -40,6 +40,15 @@ import {
   isApplianceAnswer,
 } from '../src/midea/c3.js';
 import { decodeA1Response, getA1StateCommand, isA1State } from '../src/midea/a1.js';
+import {
+  cdFormat,
+  celsius,
+  decodeCdResponse,
+  getCdApplianceCommand,
+  getCdQueryCommand,
+  isCdApplianceAnswer,
+  isCdState,
+} from '../src/midea/cd.js';
 import { APPLIANCE } from '../src/midea/frame.js';
 import { MideaLan } from '../src/midea/lan.js';
 import { udpId } from '../src/midea/security.js';
@@ -83,8 +92,9 @@ async function probeUnit(host) {
   );
   const heatPump = info.type === APPLIANCE.HEAT_PUMP;
   const dehumidifier = info.type === APPLIANCE.DEHUMIDIFIER;
-  if (!heatPump && !dehumidifier && info.type !== APPLIANCE.AIR_CONDITIONER) {
-    say('not an air conditioner, a heat pump nor a dehumidifier: not supported');
+  const waterHeater = info.type === APPLIANCE.WATER_HEATER;
+  if (!heatPump && !dehumidifier && !waterHeater && info.type !== APPLIANCE.AIR_CONDITIONER) {
+    say('not an air conditioner, a heat pump, a dehumidifier nor a water heater: not supported');
     return;
   }
   // The read that proves a session works, by kind of unit.
@@ -93,7 +103,9 @@ async function probeUnit(host) {
       ? lan.request(getQueryCommand(BODY_TYPE.BASIC), answersBody(BODY_TYPE.BASIC))
       : dehumidifier
         ? lan.request(getA1StateCommand(), isA1State)
-        : lan.request(getStateCommand(), (frame) => frame[10] === 0xc0);
+        : waterHeater
+          ? lan.request(getCdQueryCommand(), isCdState)
+          : lan.request(getStateCommand(), (frame) => frame[10] === 0xc0);
   let credentials = null;
   const { MIDEA_TOKEN: token, MIDEA_KEY: key } = process.env;
   if (info.version === 3 && token && key) {
@@ -136,6 +148,14 @@ async function probeUnit(host) {
     }
     return;
   }
+  if (waterHeater) {
+    try {
+      await probeWaterHeater(lan, info.model);
+    } finally {
+      lan.close();
+    }
+    return;
+  }
   if (heatPump) {
     try {
       await probeHeatPump(lan);
@@ -161,6 +181,25 @@ async function probeUnit(host) {
   } finally {
     lan.close();
   }
+}
+
+/** A water heater: appliance answer, general state, and the temperatures as read. */
+async function probeWaterHeater(lan, model) {
+  const appliance = await lan.request(getCdApplianceCommand(), isCdApplianceAnswer, {
+    optional: true,
+    retries: 1,
+  });
+  const protocol = appliance ? appliance[8] : 0;
+  say(`appliance: ${appliance ? `message protocol ${protocol}` : 'no answer, protocol 0'}`);
+  const frame = await lan.request(getCdQueryCommand({ protocol }), isCdState);
+  const { state } = decodeCdResponse(frame);
+  say(`state frame: ${frame.toString('hex')}`);
+  say(`state: ${JSON.stringify(state)}`);
+  const format = cdFormat(model, state);
+  // Compare with the unit's own screen: the format is guessed for unknown models.
+  say(
+    `temperatures: ${format ? `${JSON.stringify(format)} ${JSON.stringify(celsius(state, format))}` : 'format unknown yet'}`,
+  );
 }
 
 /** A heat pump: appliance answer, basic state, unit parameters (all queries). */

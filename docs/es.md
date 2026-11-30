@@ -18,7 +18,9 @@ Las **bombas de calor aire-agua** (tipo de aparato Midea `0xC3`, el «Heat Pump 
 
 Los **deshumidificadores** (tipo de aparato Midea `0xA1`: Midea, Comfee, Inventor... configurados en la aplicación SmartHome / MSmartHome) también son compatibles.
 
-No compatibles: los demás aparatos Midea (calentadores de agua, ventiladores...), que la búsqueda indica como «no compatible», y los primeros módulos Wi-Fi (protocolo V1, hacia 2015).
+Los **termos con bomba de calor** (tipo de aparato Midea `0xCD`: los acumuladores «RSJ…», como los de 280 L) también son compatibles: encendido/apagado, modo, consigna de agua caliente, temperaturas del depósito.
+
+No compatibles: los demás aparatos Midea (calentadores de agua eléctricos, ventiladores...), que la búsqueda indica como «no compatible», y los primeros módulos Wi-Fi (protocolo V1, hacia 2015).
 
 ## Requisitos
 
@@ -106,6 +108,23 @@ Un deshumidificador (tipo `0xA1`) es un dispositivo de Gladys propio, llamado «
 
 El disparador «Filtro por limpiar» funciona también para los deshumidificadores. La acción de escena «Poner en marcha el aire» y el widget son solo para aires acondicionados. La compatibilidad con los deshumidificadores se escribió a partir del código de midea-local y espera comentarios sobre equipos reales.
 
+### Termos con bomba de calor
+
+Un termo con bomba de calor (tipo `0xCD`: los acumuladores de agua caliente Midea «RSJ…» con una bomba de calor encima, como los de 280 L) es un dispositivo de Gladys propio, llamado «Termo con bomba de calor» seguido de los cuatro últimos caracteres de su nombre Wi-Fi. Solo se crea lo que el equipo informa.
+
+| Función                                                                      | Qué hace                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encendido/apagado**                                                        | Enciende o apaga el termo.                                                                                                                                                                                                                                                                                  |
+| **Modo**                                                                     | Los modos del equipo: Ahorro de energía, Estándar, Calentamiento mixto, Inteligente en los depósitos antiguos; Ahorro de energía, Híbrido, Resistencia eléctrica, Inteligente, Solo bomba de calor, Boost, Silencioso (según lo que anuncie el equipo) en los recientes. Elegir un modo enciende el equipo. |
+| **Consigna de agua caliente**                                                | Dentro de los límites que anuncia el equipo (por ejemplo, de 38 a 70 °C), por grados enteros.                                                                                                                                                                                                               |
+| **Temperatura del agua**                                                     | La temperatura del depósito que muestra el equipo.                                                                                                                                                                                                                                                          |
+| **Temperatura superior del depósito**, **Temperatura inferior del depósito** | Las dos sondas del depósito, en los equipos que las tienen.                                                                                                                                                                                                                                                 |
+| **Temperatura del aire aspirado**                                            | El aire que aspira la bomba de calor (exterior o de la estancia, según la instalación).                                                                                                                                                                                                                     |
+| **Calentando**, **Compresor**, **Resistencia eléctrica**                     | Si el depósito está calentando ahora, con la bomba de calor y/o la resistencia (esta, en los equipos que la tienen).                                                                                                                                                                                        |
+| **Código de error**                                                          | «Sin error», o el número que da el equipo (`#12`): consúltelo en el manual del equipo.                                                                                                                                                                                                                      |
+
+El modo vacaciones, la desinfección (antilegionela) y las programaciones se quedan en la aplicación Midea: mientras el modo vacaciones esté activo, o el equipo muestre °F, Gladys rechaza las órdenes en lugar de sobrescribirlas. El disparador «Error del equipo» funciona también para los termos; el widget y la acción de escena «Poner en marcha el aire», no. La compatibilidad con los termos se escribió a partir del código de midea-local, sin el hardware: sus comentarios son bienvenidos. Existen dos formatos de temperatura (°C simples, o el antiguo `2 × °C + 30`); para un modelo que midea-local no conoce, la integración lo reconoce por las tramas del equipo: si una temperatura parece errónea, ejecute **Probar un equipo** y publique el informe.
+
 ## Widget
 
 El widget **Equipo Midea** (elija el equipo en su configuración) se adapta al tipo de equipo. Para un aire acondicionado, muestra la temperatura de la estancia, la consigna y la temperatura exterior (o la humedad), y después el modo, el ventilador, el estado del filtro y el código de error del equipo. Sus botones:
@@ -160,7 +179,7 @@ Para apagar el equipo, o cambiar un solo ajuste, utilice la acción estándar «
 ## Limitaciones
 
 - Desarrollada sin el hardware: sus comentarios son bienvenidos en [GitHub](https://github.com/guim31/gladys-midea/issues).
-- Solo aires acondicionados, bombas de calor aire-agua y deshumidificadores: los demás aparatos Midea aún no son compatibles.
+- Solo aires acondicionados, bombas de calor aire-agua, deshumidificadores y termos con bomba de calor: los demás aparatos Midea aún no son compatibles.
 - Las posiciones de las lamas, la pantalla (LED) y los preajustes avanzados (breeze, iECO, aire fresco...) no se gestionan.
 - Los módulos de primera generación (V1) no son compatibles.
 - Gladys muestra la consigna en grados enteros en algunas pantallas; el equipo, en cambio, acepta medios grados.

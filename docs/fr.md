@@ -18,7 +18,9 @@ Les **pompes à chaleur air/eau** (type d'appareil Midea `0xC3`, le « Heat Pump
 
 Les **déshumidificateurs** (type d'appareil Midea `0xA1` : Midea, Comfee, Inventor... configurés dans l'application SmartHome / MSmartHome) sont aussi pris en charge.
 
-Non pris en charge : les autres appareils Midea (chauffe-eau, ventilateurs...), que la recherche signale « non pris en charge », et les tout premiers modules Wi-Fi (protocole V1, vers 2015).
+Les **chauffe-eau thermodynamiques** (type d'appareil Midea `0xCD` : les ballons « RSJ… », comme les modèles de 280 L) sont aussi pris en charge : marche/arrêt, mode, consigne d'eau chaude, températures du ballon.
+
+Non pris en charge : les autres appareils Midea (chauffe-eau électriques, ventilateurs...), que la recherche signale « non pris en charge », et les tout premiers modules Wi-Fi (protocole V1, vers 2015).
 
 ## Prérequis
 
@@ -106,6 +108,23 @@ Un déshumidificateur (type `0xA1`) est un appareil Gladys à part, nommé « D�
 
 Le déclencheur « Filtre à nettoyer » fonctionne aussi pour les déshumidificateurs. L'action de scène « Lancer la climatisation » et le widget sont réservés aux climatiseurs. La prise en charge des déshumidificateurs a été écrite d'après le code de midea-local et attend des retours sur de vrais appareils.
 
+### Chauffe-eau thermodynamiques
+
+Un chauffe-eau thermodynamique (type `0xCD` : les ballons d'eau chaude Midea « RSJ… » surmontés d'une pompe à chaleur, comme les modèles de 280 L) est un appareil Gladys à part entière, nommé « Chauffe-eau thermodynamique » suivi des quatre derniers caractères de son nom Wi-Fi. Seul ce que l'appareil renvoie est créé.
+
+| Fonctionnalité                                                      | Ce qu'elle fait                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Marche/arrêt**                                                    | Allume ou éteint le chauffe-eau.                                                                                                                                                                                                                                                                             |
+| **Mode**                                                            | Les modes de l'appareil : Économie d'énergie, Standard, Chauffe mixte, Intelligent sur les anciens ballons ; Économie d'énergie, Hybride, Résistance électrique, Intelligent, Pompe à chaleur seule, Boost, Silencieux (selon ce que l'appareil annonce) sur les récents. Choisir un mode allume l'appareil. |
+| **Consigne d'eau chaude**                                           | Dans les bornes que l'appareil annonce (par exemple 38 à 70 °C), au degré.                                                                                                                                                                                                                                   |
+| **Température de l'eau**                                            | La température du ballon que l'appareil affiche.                                                                                                                                                                                                                                                             |
+| **Température en haut du ballon**, **Température en bas du ballon** | Les deux sondes du ballon, sur les appareils qui en ont.                                                                                                                                                                                                                                                     |
+| **Température de l'air aspiré**                                     | L'air que la pompe à chaleur aspire (air extérieur ou de la pièce, selon l'installation).                                                                                                                                                                                                                    |
+| **Chauffe**, **Compresseur**, **Résistance électrique**             | Si le ballon chauffe en ce moment, par la pompe à chaleur et/ou la résistance (celle-ci sur les appareils qui en ont une).                                                                                                                                                                                   |
+| **Code d'erreur**                                                   | « Aucune erreur », ou le numéro que donne l'appareil (`#12`) : à chercher dans sa notice.                                                                                                                                                                                                                    |
+
+Le mode vacances, la désinfection (anti-légionellose) et les programmations restent dans l'application Midea : tant que le mode vacances est actif, ou que l'appareil affiche des °F, Gladys refuse les commandes plutôt que de les écraser. Le déclencheur « Erreur du climatiseur » fonctionne aussi pour les chauffe-eau ; le widget et l'action de scène « Lancer la climatisation », non. La prise en charge des chauffe-eau a été écrite d'après le code de midea-local, sans le matériel : vos retours sont les bienvenus. Deux formats de température existent (°C simples, ou l'ancien `2 × °C + 30`) ; pour un modèle que midea-local ne liste pas, l'intégration le reconnaît d'après les trames de l'appareil : si une température semble fausse, lancez **Tester un appareil** et publiez le rapport.
+
 ## Widget
 
 Le widget **Appareil Midea** (choisissez l'appareil dans ses réglages) s'adapte au type d'appareil. Pour un climatiseur, il montre la température de la pièce, la consigne et la température extérieure (ou l'humidité), puis le mode, la ventilation, l'état du filtre et le code erreur de l'appareil. Ses boutons :
@@ -160,7 +179,7 @@ Pour éteindre le climatiseur, ou changer un seul réglage, utilisez l'action st
 ## Limites
 
 - Développée sans le matériel : vos retours sont les bienvenus sur [GitHub](https://github.com/guim31/gladys-midea/issues).
-- Climatiseurs, pompes à chaleur air/eau et déshumidificateurs seulement : les autres appareils Midea ne sont pas encore pris en charge.
+- Climatiseurs, pompes à chaleur air/eau, déshumidificateurs et chauffe-eau thermodynamiques seulement : les autres appareils Midea ne sont pas encore pris en charge.
 - Les positions des volets, l'afficheur (LED) et les préréglages avancés (breeze, iECO, air frais...) ne sont pas gérés.
 - Les modules de première génération (V1) ne sont pas pris en charge.
 - Gladys affiche la consigne par degré entier sur certains écrans ; l'appareil, lui, accepte les demi-degrés.

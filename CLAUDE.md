@@ -38,12 +38,14 @@ src/hub.js                        discovery, V3 keys, own polling timer, states,
 src/devices.js                    the Gladys device of an air conditioner: features, names (4 languages), values, commands
 src/heatpump.js                   the Gladys device of a heat pump (0xC3): zones, hot water, sensors, commands
 src/dehumidifier.js               the Gladys device of a dehumidifier (0xA1): selects, sensors, commands
+src/waterheater.js                the Gladys device of a heat pump water heater (0xCD): power, mode, setpoint, sensors, commands
 src/midea/security.js             AES (V2 fixed key, V3 session key), MD5 signature, udpid
 src/midea/packet.js               V2 packets (0x5A5A) and V3 "8370" envelopes
 src/midea/frame.js                AA command frames, CRC-8, checksum
 src/midea/ac.js                   air conditioner (0xAC) commands and responses
 src/midea/c3.js                   air-to-water heat pump (0xC3) frames, after midea-local (no id, no CRC-8)
 src/midea/a1.js                   dehumidifier (0xA1) commands and state, after midea-local (AC frames)
+src/midea/cd.js                   heat pump water heater (0xCD) frames and temperature formats, after midea-local (C3 framing)
 src/midea/discovery.js            discovery request and reply parsing
 src/midea/udp.js                  unicast discovery of a typed address
 src/midea/lan.js                  one TCP session per unit (V3 handshake, retries, serialized requests)
@@ -62,7 +64,8 @@ scripts/probe.mjs                 read-only probe of the real cloud and of a rea
 test/fixtures/msmart-vectors.json packets, commands and decodings produced by msmart-ng itself
 test/fixtures/midea-local-c3-vectors.json heat pump frames and decodings produced by midea-local itself
 test/fixtures/midea-local-a1-vectors.json dehumidifier frames and decodings produced by midea-local itself
-test/helpers/fakeMidea.js         fake units (V2/V3, air conditioners and heat pumps) on a fake network, fake cloud
+test/fixtures/midea-local-cd-vectors.json water heater frames and decodings produced by midea-local itself (real RSJRAC frames included)
+test/helpers/fakeMidea.js         fake units (V2/V3, every kind) on a fake network, fake cloud
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
@@ -311,6 +314,18 @@ transport }` ; l'ack d'une action donne `data.message`, celui d'un widget `data.
   dans chaque set. Gladys n'a pas de catégorie déshumidificateur : mode, ventilation et humidité cible en
   `text/select` (valeurs texte figées : `manual`, `continuous`…), comme l'intégration Tuya. Le hub
   aiguille par `KINDS` (ids, noms, appareil, fonctionnalités, valeurs) selon `record.type`.
+- **Chauffe-eau thermodynamiques (0xCD)** (issue #23, RSJRAC02) : portés de midea-local (`devices/cd`), cadrage
+  des pompes à chaleur (`buildC3Frame` avec `appliance`), requête générale `[0x01, 0x01]`, commande générale
+  de 25 octets (le corps historique de 8 octets fige la consigne à 0 sur les RSJRAC, issue 468 de midea-local).
+  **Trois formats de température** : ancien `2 × °C + 30`, °C simples, et le cas « forcé » des RSJRAC06/07
+  (consigne en °C, eau en ancien encodage, air en °F : visible dans les vraies trames des tests de midea-local).
+  midea-local choisit par modèle et met l'ancien encodage par défaut ; ici, un modèle inconnu est reconnu sur sa
+  trame (`cdFormat` : borne ≥ 100 → ancien ; sinon eau comparée aux sondes haut/bas, toujours en °C). L'écho
+  d'une commande n'est pas cru (son bit de marche est faux d'après midea-local) : seule l'hystérésis est gardée.
+  Mode en `text/select` (valeurs figées `energy-save`, `hybrid`…) : `WATER_HEATER_MODE` du cœur n'a pas
+  hybride ni résistance. Vacances, °F affichés : commandes refusées. Désinfection, programmations, B0/B1 non
+  portés. Vecteurs : `test/fixtures/midea-local-cd-vectors.json` (générateur hors dépôt, midea-local lancé en
+  Python 3.12 dans un conteneur jetable).
 - **Routage SmartHome** (midea-local PR 896, 1.4) : un compte SmartHome vit sur le serveur de sa région ;
   `mp-prod.appsmb.com` répond 3102 « Account or password incorrect » pour un compte d'ailleurs. Avant
   le login, `/v1/unitcenter/router/user/name` (`clientType`/`clientSrc` 8, nom chiffré en AES-CBC) donne

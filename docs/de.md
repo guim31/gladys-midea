@@ -18,7 +18,9 @@ Midea baut für viele Marken; Geräte verwandter Marken wie Comfee, Carrier oder
 
 **Luftentfeuchter** (Midea-Gerätetyp `0xA1`: Midea, Comfee, Inventor... in der App SmartHome / MSmartHome eingerichtet) werden ebenfalls unterstützt.
 
-Nicht unterstützt: andere Midea-Geräte (Warmwasserbereiter, Ventilatoren...), die die Suche als „nicht unterstützt“ meldet, und die allerersten WLAN-Module (Protokoll V1, um 2015).
+**Wärmepumpen-Warmwasserspeicher** (Midea-Gerätetyp `0xCD`: die Speicher „RSJ…“, etwa die 280-Liter-Geräte) werden ebenfalls unterstützt: Ein/Aus, Modus, Warmwasser-Sollwert, Speichertemperaturen.
+
+Nicht unterstützt: andere Midea-Geräte (elektrische Warmwasserbereiter, Ventilatoren...), die die Suche als „nicht unterstützt“ meldet, und die allerersten WLAN-Module (Protokoll V1, um 2015).
 
 ## Voraussetzungen
 
@@ -106,6 +108,23 @@ Ein Luftentfeuchter (Typ `0xA1`) ist ein eigenes Gladys-Gerät, benannt „Lufte
 
 Der Auslöser „Filter muss gereinigt werden“ funktioniert auch für Luftentfeuchter. Die Szenenaktion „Klimaanlage starten“ und das Widget sind nur für Klimaanlagen. Die Unterstützung der Luftentfeuchter wurde nach dem Code von midea-local geschrieben und wartet auf Rückmeldungen von echten Geräten.
 
+### Wärmepumpen-Warmwasserspeicher
+
+Ein Wärmepumpen-Warmwasserspeicher (Typ `0xCD`: die Midea-Warmwasserspeicher „RSJ…“ mit aufgesetzter Wärmepumpe, etwa die 280-Liter-Geräte) ist ein eigenes Gladys-Gerät mit dem Namen „Wärmepumpen-Warmwasserspeicher“, gefolgt von den letzten vier Zeichen seines WLAN-Namens. Es wird nur angelegt, was das Gerät meldet.
+
+| Funktion                                                          | Was sie tut                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Ein/Aus**                                                       | Schaltet den Warmwasserspeicher ein oder aus.                                                                                                                                                                                                                      |
+| **Modus**                                                         | Die Modi des Geräts: Energiesparen, Standard, Mischbetrieb, Smart bei den älteren Speichern; Energiesparen, Hybrid, Heizstab, Smart, Nur Wärmepumpe, Boost, Leise (je nachdem, was das Gerät meldet) bei den neueren. Die Wahl eines Modus schaltet das Gerät ein. |
+| **Warmwasser-Sollwert**                                           | Innerhalb der Grenzen, die das Gerät meldet (z. B. 38 bis 70 °C), in ganzen Grad.                                                                                                                                                                                  |
+| **Wassertemperatur**                                              | Die Speichertemperatur, die das Gerät anzeigt.                                                                                                                                                                                                                     |
+| **Temperatur oben im Speicher**, **Temperatur unten im Speicher** | Die beiden Fühler des Speichers, bei den Geräten, die sie haben.                                                                                                                                                                                                   |
+| **Ansauglufttemperatur**                                          | Die Luft, die die Wärmepumpe ansaugt (Außen- oder Raumluft, je nach Installation).                                                                                                                                                                                 |
+| **Heizen**, **Verdichter**, **Heizstab**                          | Ob der Speicher gerade heizt, über die Wärmepumpe und/oder den Heizstab (Letzteren bei den Geräten, die einen haben).                                                                                                                                              |
+| **Fehlercode**                                                    | „Kein Fehler“ oder die Nummer, die das Gerät liefert (`#12`): schlage sie in der Anleitung des Geräts nach.                                                                                                                                                        |
+
+Urlaubsmodus, Desinfektion (Legionellenschutz) und Zeitprogramme bleiben in der Midea-App: Solange der Urlaubsmodus aktiv ist oder das Gerät °F anzeigt, lehnt Gladys Befehle ab, statt sie zu überschreiben. Der Auslöser „Gerätefehler“ funktioniert auch für Warmwasserspeicher; das Widget und die Szenenaktion „Klimaanlage starten“ nicht. Die Unterstützung der Warmwasserspeicher wurde nach dem Code von midea-local geschrieben, ohne die Hardware: Rückmeldungen sind willkommen. Es gibt zwei Temperaturformate (einfache °C oder das ältere `2 × °C + 30`); bei einem Modell, das midea-local nicht kennt, erkennt die Integration es an den Frames des Geräts: Wirkt eine Temperatur falsch, starte **Ein Gerät testen** und poste den Bericht.
+
 ## Widget
 
 Das Widget **Midea-Gerät** (wähle das Gerät in seinen Einstellungen) passt sich der Geräteart an. Bei einer Klimaanlage zeigt es die Raumtemperatur, den Sollwert und die Außentemperatur (oder die Feuchte), dann den Modus, den Lüfter, den Filterzustand und den Fehlercode des Geräts. Seine Tasten:
@@ -160,7 +179,7 @@ Zum Ausschalten oder um eine einzelne Einstellung zu ändern, nutze die Standard
 ## Grenzen
 
 - Ohne die Hardware entwickelt: Rückmeldungen sind auf [GitHub](https://github.com/guim31/gladys-midea/issues) willkommen.
-- Nur Klimaanlagen, Luft-Wasser-Wärmepumpen und Luftentfeuchter: andere Midea-Geräte werden noch nicht unterstützt.
+- Nur Klimaanlagen, Luft-Wasser-Wärmepumpen, Luftentfeuchter und Wärmepumpen-Warmwasserspeicher: andere Midea-Geräte werden noch nicht unterstützt.
 - Lamellenpositionen, die Anzeige (LED) und erweiterte Voreinstellungen (Breeze, iECO, Frischluft...) werden nicht unterstützt.
 - Die Module der ersten Generation (V1) werden nicht unterstützt.
 - Gladys zeigt den Sollwert auf manchen Bildschirmen in ganzen Grad; das Gerät selbst nimmt halbe Grad an.

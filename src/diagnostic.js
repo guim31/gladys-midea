@@ -32,6 +32,13 @@ import {
   getQueryCommand,
   isApplianceAnswer,
 } from './midea/c3.js';
+import {
+  decodeCdResponse,
+  getCdApplianceCommand,
+  getCdQueryCommand,
+  isCdApplianceAnswer,
+  isCdState,
+} from './midea/cd.js';
 import { APPLIANCE } from './midea/frame.js';
 
 /** Bound of a report, in characters: it is shown under the action button. */
@@ -149,6 +156,7 @@ const KIND_NAMES = {
   [APPLIANCE.HEAT_PUMP]: 'heat pump 0xC3',
   [APPLIANCE.AIR_CONDITIONER]: 'air conditioner 0xAC',
   [APPLIANCE.DEHUMIDIFIER]: 'dehumidifier 0xA1',
+  [APPLIANCE.WATER_HEATER]: 'water heater 0xCD',
 };
 const kindOf = (type) =>
   KIND_NAMES[type] ?? `appliance 0x${Number(type).toString(16).toUpperCase()}`;
@@ -309,6 +317,9 @@ function shownAnswer(frame, redactor) {
   if (!frame) {
     return 'no answer';
   }
+  if (redactor.masked && frame[2] === APPLIANCE.WATER_HEATER && frame[9] === 0xa0) {
+    return `${hex(frame.subarray(0, 10))}… (${frame.length} bytes, body hidden)`;
+  }
   if (redactor.masked && frame[2] === APPLIANCE.HEAT_PUMP) {
     if (frame[9] === 0xa0) {
       // The appliance answer may carry the model and serial: its header is enough.
@@ -323,6 +334,22 @@ function shownAnswer(frame, redactor) {
 
 /** The queries of a unit, by kind: label, frame, accepted answer, decoder. */
 function queriesOf(record) {
+  if (record.type === APPLIANCE.WATER_HEATER) {
+    return [
+      {
+        label: 'appliance (0xA0)',
+        frame: () => getCdApplianceCommand(),
+        accept: isCdApplianceAnswer,
+        decode: (frame) => ({ protocol: decodeCdResponse(frame).protocol }),
+      },
+      {
+        label: 'general state (0x01)',
+        frame: () => getCdQueryCommand({ protocol: record.protocol ?? 0 }),
+        accept: isCdState,
+        decode: (frame) => decodeCdResponse(frame),
+      },
+    ];
+  }
   if (record.type === APPLIANCE.HEAT_PUMP) {
     const protocol = () => ({ protocol: record.protocol ?? 0 });
     const decode = (frame) => decodeC3Response(frame);

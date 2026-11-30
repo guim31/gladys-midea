@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- Heat pump water heaters (Midea appliance type `0xCD`, the "RSJ…" hot water tanks such as the 280 L units, issue #23): on/off, mode (the modes the unit announces), hot water setpoint within the unit's limits, water, tank top and bottom and air intake temperatures, heating, compressor and electric heater, error code. The "Unit error" trigger and the diagnostic reports cover them too. Ported from midea-local, without the hardware: feedback welcome.
+
 ## [1.4.0] - 2026-11-18
 
 ### Fixed
