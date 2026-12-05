@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-05
+
 ### Added
 
 - Heat pump water heaters (Midea appliance type `0xCD`, the "RSJ…" hot water tanks such as the 280 L units, issue #23): on/off, mode (the modes the unit announces), hot water setpoint within the unit's limits, water, tank top and bottom and air intake temperatures, heating, compressor and electric heater, error code. The "Unit error" trigger and the diagnostic reports cover them too. Ported from midea-local, without the hardware: feedback welcome.
@@ -132,7 +134,8 @@ the notes of the version's GitHub Release.
   "Mode and fan" buttons.
 - Names, messages and documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-midea/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/guim31/gladys-midea/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/guim31/gladys-midea/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/guim31/gladys-midea/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/guim31/gladys-midea/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/guim31/gladys-midea/compare/v1.3.0...v1.3.1
