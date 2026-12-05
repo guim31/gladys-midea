@@ -17,6 +17,7 @@ export const APPLIANCE = {
   AIR_CONDITIONER: 0xac,
   DEHUMIDIFIER: 0xa1,
   HEAT_PUMP: 0xc3,
+  WATER_HEATER: 0xcd,
 };
 
 // CRC-8/MAXIM (reflected polynomial 0x8C), the table msmart-ng carries.

@@ -1,0 +1,313 @@
+{
+  "source": "midea-local (midea-lan, main 3a44bc5) devices/cd, run on fixed inputs",
+  "queries": [
+    {
+      "protocol": 0,
+      "frame": "aa0ccd00000000000003010122"
+    },
+    {
+      "protocol": 3,
+      "frame": "aa0ccd0000000000030301011f"
+    }
+  ],
+  "sets": [
+    {
+      "protocol": 3,
+      "input": {
+        "power": true,
+        "mode": 1,
+        "target": 55,
+        "old": false,
+        "tr": null,
+        "max_ts": 65
+      },
+      "frame": "aa23cd00000000000302010101013705000000000000000000000000000000000041008a"
+    },
+    {
+      "protocol": 3,
+      "input": {
+        "power": false,
+        "mode": 2,
+        "target": 48,
+        "old": false,
+        "tr": 3,
+        "max_ts": 70
+      },
+      "frame": "aa23cd00000000000302010100023003000000000000000000000000000000000046008e"
+    },
+    {
+      "protocol": 3,
+      "input": {
+        "power": true,
+        "mode": 4,
+        "target": 60,
+        "old": true,
+        "tr": null,
+        "max_ts": 65
+      },
+      "frame": "aa23cd000000000003020101010496050000000000000000000000000000000000410028"
+    },
+    {
+      "protocol": 3,
+      "input": {
+        "power": true,
+        "mode": 5,
+        "target": 52,
+        "old": false,
+        "tr": 9,
+        "max_ts": 75
+      },
+      "frame": "aa23cd0000000000030201010105340500000000000000000000000000000000004b007f"
+    }
+  ],
+  "states": [
+    {
+      "name": "rsjrac-msg3",
+      "frame": "aa4ccd00000000000303010193279239391346134126090000002a1e2a1e008600000000000087040000000000780000433f3f3f3f3f3f000c000000004200000101004641463c3c00000000da",
+      "body": {
+        "power": true,
+        "mode": 1,
+        "target_temperature": 39.0,
+        "current_temperature": 146.0,
+        "top_temperature": 57.0,
+        "bottom_temperature": 57.0,
+        "outdoor_temperature": 70.0,
+        "max_temperature": 65.0,
+        "min_temperature": 38.0,
+        "error_code": 0,
+        "compressor_status": false,
+        "top_elec_heat": false,
+        "bottom_elec_heat": false,
+        "elec_heat": true,
+        "vacation_mode": false,
+        "fahrenheit": false,
+        "support_boost_mode": null,
+        "support_silent_mode": null,
+        "support_electric_mode": null,
+        "support_heat_pump_mode": false,
+        "support_smart_mode": true
+      },
+      "devices": {
+        "RSJRAC01": {
+          "mode": "energy_save",
+          "target_temperature": 39.0,
+          "current_temperature": 146.0,
+          "outdoor_temperature": 70.0,
+          "max_temperature": 65.0,
+          "min_temperature": 38.0,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        },
+        "RSJRAC06": {
+          "mode": "energy_save",
+          "target_temperature": 39.0,
+          "current_temperature": 58,
+          "outdoor_temperature": 21.11111111111111,
+          "max_temperature": 65.0,
+          "min_temperature": 38.0,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        },
+        "RSJ18RD2": {
+          "mode": "energy_save",
+          "target_temperature": 4,
+          "current_temperature": 58,
+          "outdoor_temperature": 20,
+          "max_temperature": 18,
+          "min_temperature": 4,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        }
+      }
+    },
+    {
+      "name": "rsjrac-app-fix-64",
+      "frame": "aa4ccd00000000000303010113388a34350d44454126090000002a1e2a1e003000000000000887040000000000780000433f3f3f3f3f3f040e050000004400000101014641463c40010000006b",
+      "body": {
+        "power": true,
+        "mode": 1,
+        "target_temperature": 56.0,
+        "current_temperature": 138.0,
+        "top_temperature": 52.0,
+        "bottom_temperature": 53.0,
+        "outdoor_temperature": 68.0,
+        "max_temperature": 65.0,
+        "min_temperature": 38.0,
+        "error_code": 0,
+        "compressor_status": true,
+        "top_elec_heat": false,
+        "bottom_elec_heat": false,
+        "elec_heat": true,
+        "vacation_mode": false,
+        "fahrenheit": false,
+        "support_boost_mode": null,
+        "support_silent_mode": null,
+        "support_electric_mode": null,
+        "support_heat_pump_mode": false,
+        "support_smart_mode": true
+      },
+      "devices": {
+        "RSJRAC01": {
+          "mode": "energy_save",
+          "target_temperature": 56.0,
+          "current_temperature": 138.0,
+          "outdoor_temperature": 68.0,
+          "max_temperature": 65.0,
+          "min_temperature": 38.0,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        },
+        "RSJRAC06": {
+          "mode": "energy_save",
+          "target_temperature": 56.0,
+          "current_temperature": 54,
+          "outdoor_temperature": 20.0,
+          "max_temperature": 65.0,
+          "min_temperature": 38.0,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        },
+        "RSJ18RD2": {
+          "mode": "energy_save",
+          "target_temperature": 13,
+          "current_temperature": 54,
+          "outdoor_temperature": 19,
+          "max_temperature": 18,
+          "min_temperature": 4,
+          "preset_modes": ["energy_save", "hybrid", "e_heater", "smart"]
+        }
+      }
+    },
+    {
+      "name": "old-short",
+      "frame": "aa28cd0000000000030301010594918f8e5a4660a064000000000000000000000000000000080100af",
+      "body": {
+        "power": true,
+        "mode": 2,
+        "target_temperature": 148.0,
+        "current_temperature": 145.0,
+        "top_temperature": 143.0,
+        "bottom_temperature": 142.0,
+        "outdoor_temperature": 70.0,
+        "max_temperature": 160.0,
+        "min_temperature": 100.0,
+        "error_code": 0,
+        "compressor_status": true,
+        "top_elec_heat": false,
+        "bottom_elec_heat": false,
+        "elec_heat": true,
+        "vacation_mode": false,
+        "fahrenheit": false,
+        "support_boost_mode": null,
+        "support_silent_mode": null,
+        "support_electric_mode": null,
+        "support_heat_pump_mode": null,
+        "support_smart_mode": null
+      },
+      "devices": {
+        "RSJRAC01": {
+          "mode": "standard",
+          "target_temperature": 148.0,
+          "current_temperature": 145.0,
+          "outdoor_temperature": 70.0,
+          "max_temperature": 160.0,
+          "min_temperature": 100.0,
+          "preset_modes": ["none", "energy_save", "standard", "dual", "smart"]
+        },
+        "RSJRAC06": {
+          "mode": "standard",
+          "target_temperature": 148.0,
+          "current_temperature": 58,
+          "outdoor_temperature": 21.11111111111111,
+          "max_temperature": 160.0,
+          "min_temperature": 100.0,
+          "preset_modes": ["none", "energy_save", "standard", "dual", "smart"]
+        },
+        "RSJ18RD2": {
+          "mode": "standard",
+          "target_temperature": 59,
+          "current_temperature": 58,
+          "outdoor_temperature": 20,
+          "max_temperature": 65,
+          "min_temperature": 35,
+          "preset_modes": ["none", "energy_save", "standard", "dual", "smart"]
+        }
+      }
+    },
+    {
+      "name": "extended-boost",
+      "frame": "aa4fcd000000000003030101013735363020fb304b2300000000000000000c0000000000000a01000000000000000000000000000000000000000000000010010100004b23463c00000000000b6400c8",
+      "body": {
+        "power": true,
+        "mode": 9,
+        "target_temperature": 55.0,
+        "current_temperature": 53.0,
+        "top_temperature": 54.0,
+        "bottom_temperature": 48.0,
+        "outdoor_temperature": 251.0,
+        "max_temperature": 75.0,
+        "min_temperature": 35.0,
+        "error_code": 12,
+        "compressor_status": true,
+        "top_elec_heat": true,
+        "bottom_elec_heat": false,
+        "elec_heat": true,
+        "vacation_mode": false,
+        "fahrenheit": false,
+        "support_boost_mode": true,
+        "support_silent_mode": true,
+        "support_electric_mode": true,
+        "support_heat_pump_mode": true,
+        "support_smart_mode": true
+      },
+      "devices": {
+        "RSJRAC01": {
+          "mode": "boost",
+          "target_temperature": 55.0,
+          "current_temperature": 53.0,
+          "outdoor_temperature": 251.0,
+          "max_temperature": 75.0,
+          "min_temperature": 35.0,
+          "preset_modes": [
+            "energy_save",
+            "hybrid",
+            "e_heater",
+            "smart",
+            "heat_pump",
+            "boost",
+            "silent"
+          ]
+        },
+        "RSJRAC06": {
+          "mode": "boost",
+          "target_temperature": 55.0,
+          "current_temperature": 12,
+          "outdoor_temperature": 121.66666666666667,
+          "max_temperature": 75.0,
+          "min_temperature": 35.0,
+          "preset_modes": [
+            "energy_save",
+            "hybrid",
+            "e_heater",
+            "smart",
+            "heat_pump",
+            "boost",
+            "silent"
+          ]
+        },
+        "RSJ18RD2": {
+          "mode": "boost",
+          "target_temperature": 12,
+          "current_temperature": 12,
+          "outdoor_temperature": 110,
+          "max_temperature": 22,
+          "min_temperature": 2,
+          "preset_modes": [
+            "energy_save",
+            "hybrid",
+            "e_heater",
+            "smart",
+            "heat_pump",
+            "boost",
+            "silent"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -46,12 +46,17 @@ const PROBE_ABSENT = 0x7f;
  * @param {number[]|Buffer} body body type first
  * @param {object} [options]
  * @param {number} [options.protocol] message protocol version (appliance answer)
+ * @param {number} [options.appliance] the water heaters (0xCD) share this framing
  */
-export function buildC3Frame(messageType, body, { protocol = 0 } = {}) {
+export function buildC3Frame(
+  messageType,
+  body,
+  { protocol = 0, appliance = APPLIANCE.HEAT_PUMP } = {},
+) {
   const header = Buffer.alloc(10);
   header[0] = 0xaa;
   header[1] = 10 + body.length;
-  header[2] = APPLIANCE.HEAT_PUMP;
+  header[2] = appliance;
   header[8] = protocol;
   header[9] = messageType;
   const frame = Buffer.concat([header, Buffer.from(body)]);

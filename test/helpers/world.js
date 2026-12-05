@@ -18,6 +18,7 @@ import {
   FakeDehumidifier,
   FakeHeatPump,
   FakeMidea,
+  FakeWaterHeater,
   createFakeCloud,
   createNetwork,
 } from './fakeMidea.js';
@@ -34,8 +35,9 @@ export const FAST_LAN = {
 
 /**
  * One V2 unit, one V3 unit with two capability pages, one metered V3 unit, a
- * window unit, an old unit, a V3 heat pump with two zones that cools, and a
- * dehumidifier with a drain pump.
+ * window unit, an old unit, a V3 heat pump with two zones that cools, a
+ * dehumidifier with a drain pump, and two water heaters (a recent V3 one and
+ * an older one).
  */
 export function allUnits() {
   return [
@@ -55,6 +57,13 @@ export function allUnits() {
       state: { doubleZone: true, cool: true, zoneWaterTemperature: [true, false] },
     }),
     new FakeDehumidifier({ host: '192.0.2.16', state: { pumpEnabled: true } }),
+    new FakeWaterHeater({ host: '192.0.2.17', version: 3 }),
+    new FakeWaterHeater({
+      host: '192.0.2.18',
+      format: 'old',
+      model: 'RSJ18RD2',
+      state: { extended: false, max: 65, min: 35 },
+    }),
   ];
 }
 
@@ -114,4 +123,4 @@ export async function createAll(world) {
   await world.hub.idle();
 }
 
-export { CAPS, FakeDehumidifier, FakeHeatPump, FakeMidea };
+export { CAPS, FakeDehumidifier, FakeHeatPump, FakeMidea, FakeWaterHeater };

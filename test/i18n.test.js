@@ -12,6 +12,7 @@ import { LANGUAGES } from '../src/config.js';
 import { FEATURE_KEYS, NAMES } from '../src/devices.js';
 import { DH_KEYS, DH_NAMES } from '../src/dehumidifier.js';
 import { HP_KEYS, HP_NAMES } from '../src/heatpump.js';
+import { WH_KEYS, WH_NAMES } from '../src/waterheater.js';
 import { CONNECTION_TEXT, INIT_FAILED, SEARCH_TEXT, searchMessage } from '../src/texts.js';
 import { TEXT } from '../src/widgets.js';
 import { HP_TEXT } from '../src/widgetHeatPump.js';
@@ -173,6 +174,10 @@ test('the feature, mode and fan names exist in every language', () => {
   for (const key of Object.values(HP_KEYS)) {
     assert.ok(HP_NAMES.en[key], `no name for the heat pump feature ${key}`);
   }
+  assert.deepEqual(tableProblems(WH_NAMES, 'WH_NAMES', MAX.featureName), []);
+  for (const key of Object.values(WH_KEYS)) {
+    assert.ok(WH_NAMES.en[key], `no name for the water heater feature ${key}`);
+  }
 });
 
 test('the search report exists in every language', () => {
@@ -268,6 +273,12 @@ test('the documentation names every feature, trigger, action and widget button',
       assert.ok(
         doc.includes(HP_NAMES[lang][key]),
         `docs/${lang}.md: heat pump feature "${HP_NAMES[lang][key]}"`,
+      );
+    }
+    for (const key of Object.values(WH_KEYS)) {
+      assert.ok(
+        doc.includes(WH_NAMES[lang][key]),
+        `docs/${lang}.md: water heater feature "${WH_NAMES[lang][key]}"`,
       );
     }
     for (const key of ['turnOn', 'turnOff', 'settings']) {

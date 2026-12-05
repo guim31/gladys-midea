@@ -18,7 +18,9 @@ Midea builds units for many brands; units of related brands such as Comfee, Carr
 
 **Dehumidifiers** (Midea appliance type `0xA1`: Midea, Comfee, Inventor... set up in the SmartHome / MSmartHome app) are supported too.
 
-Not supported: other Midea appliances (water heaters, fans...), which the search lists as "not supported", and the very first Wi-Fi modules (protocol V1, around 2015).
+**Heat pump water heaters** (Midea appliance type `0xCD`: the "RSJ…" hot water tanks, such as the 280 L units) are supported too: on/off, mode, hot water setpoint, tank temperatures.
+
+Not supported: other Midea appliances (electric water heaters, fans...), which the search lists as "not supported", and the very first Wi-Fi modules (protocol V1, around 2015).
 
 ## Requirements
 
@@ -106,6 +108,23 @@ A dehumidifier (type `0xA1`) is a Gladys device of its own, named "Dehumidifier"
 
 The "Filter needs cleaning" trigger works for dehumidifiers too. The "Run the air conditioner" scene action and the widget are for air conditioners only. Dehumidifier support was written from midea-local's code and is waiting for feedback on real units.
 
+### Heat pump water heaters
+
+A heat pump water heater (type `0xCD`: the Midea "RSJ…" hot water tanks with a heat pump on top, such as the 280 L units) is a Gladys device of its own, named "Heat pump water heater" followed by the last four characters of its Wi-Fi name. Only what the unit reports is created.
+
+| Feature                                               | What it does                                                                                                                                                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **On/off**                                            | Turns the water heater on or off.                                                                                                                                                                                                                       |
+| **Mode**                                              | The modes of the unit: Energy saving, Standard, Dual heating, Smart on the older tanks; Energy saving, Hybrid, Electric heater, Smart, Heat pump only, Boost, Silent (as the unit announces them) on the recent ones. Picking a mode turns the unit on. |
+| **Hot water setpoint**                                | Within the limits the unit announces (e.g. 38 to 70 °C), by whole degrees.                                                                                                                                                                              |
+| **Water temperature**                                 | The tank temperature the unit shows.                                                                                                                                                                                                                    |
+| **Tank top temperature**, **Tank bottom temperature** | The two probes of the tank, on the units that have them.                                                                                                                                                                                                |
+| **Air intake temperature**                            | The air the heat pump draws in (outdoor or room air, depending on the installation).                                                                                                                                                                    |
+| **Heating**, **Compressor**, **Electric heater**      | Whether the tank is heating right now, by the heat pump and/or the electric heater (the latter on the units that have one).                                                                                                                             |
+| **Error code**                                        | "No error", or the number the unit gives (`#12`): look it up in the manual of the unit.                                                                                                                                                                 |
+
+Vacation mode, disinfection (anti-legionella) and schedules stay in the Midea app: while vacation mode is on, or while the unit displays °F, Gladys refuses commands rather than overriding them. The "Unit error" trigger works for water heaters too; the widget and the "Run the air conditioner" scene action do not. Water heater support was written from midea-local's code, without the hardware: feedback welcome. Two temperature formats exist (plain °C, or the older `2 × °C + 30`); for a model midea-local does not list, the integration recognises it from the unit's own frames: if a temperature looks wrong, run **Test a unit** and post the report.
+
 ## Widget
 
 The **Midea unit** widget (choose the unit in its settings) adapts to the kind of unit. For an air conditioner, it shows the room temperature, the setpoint and the outdoor temperature (or the humidity), then the mode, the fan speed, the filter state and the error code of the unit. Its buttons:
@@ -160,7 +179,7 @@ Turning the unit off, or changing a single setting, uses the standard "Control a
 ## Limits
 
 - Developed without the hardware: feedback welcome on [GitHub](https://github.com/guim31/gladys-midea/issues).
-- Air conditioners, air-to-water heat pumps and dehumidifiers only: other Midea appliances are not supported yet.
+- Air conditioners, air-to-water heat pumps, dehumidifiers and heat pump water heaters only: other Midea appliances are not supported yet.
 - The louver positions, the display (LED) and the advanced presets (breeze, iECO, fresh air...) are not handled.
 - The first-generation modules (V1) are not supported.
 - Gladys shows the setpoint by whole degrees on some screens; the unit itself takes half degrees.

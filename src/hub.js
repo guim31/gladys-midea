@@ -2,9 +2,10 @@
 // The Midea hub: finds the air conditioners and the air-to-water heat pumps,
 // gets the keys of the V3 units (once, from the Midea cloud), reads every
 // unit at the configured pace, publishes devices and states to Gladys, runs
-// the commands and fires the scene triggers. Both kinds share discovery,
+// the commands and fires the scene triggers. Every kind shares discovery,
 // keys and sessions; each record takes the path of its appliance type
-// (`record.type`, 0xAC or 0xC3) for the frames and the Gladys device.
+// (`record.type`: 0xAC, 0xC3, 0xA1 or 0xCD) for the frames and the Gladys
+// device.
 //
 // Polling by the container's own timer: the core polls external devices
 // unreliably (GladysAssistant/Gladys#3198), so the devices are published
@@ -46,6 +47,16 @@ import {
   setEcoCommand,
   setSilentCommand,
 } from './midea/c3.js';
+import {
+  cdFormat,
+  decodeCdResponse,
+  getCdApplianceCommand,
+  getCdQueryCommand,
+  isCdApplianceAnswer,
+  isCdSetAnswer,
+  isCdState,
+  setCdCommand,
+} from './midea/cd.js';
 import { CLOUD_APP_NAMES, cloudChain, createCloudClient } from './midea/cloud.js';
 import { DISCOVERY_PORTS, DISCOVERY_REQUEST, parseDiscoveryReply } from './midea/discovery.js';
 import { APPLIANCE } from './midea/frame.js';
@@ -70,6 +81,17 @@ import {
   heatPumpValues,
   summarizeHeatPump,
 } from './heatpump.js';
+import {
+  assumeWaterHeater,
+  buildWaterHeater,
+  summarizeWaterHeater,
+  waterHeaterCommand,
+  waterHeaterFeatureSpecs,
+  waterHeaterIds,
+  waterHeaterName,
+  waterHeaterReading,
+  waterHeaterValues,
+} from './waterheater.js';
 import { ProblemLog } from './problems.js';
 import { CONNECTION_TEXT } from './texts.js';
 
@@ -103,10 +125,16 @@ const WIDGET_KEYS = [
   FEATURE_KEYS.TARGET_TEMPERATURE,
 ];
 
-const SUPPORTED = [APPLIANCE.AIR_CONDITIONER, APPLIANCE.HEAT_PUMP, APPLIANCE.DEHUMIDIFIER];
+const SUPPORTED = [
+  APPLIANCE.AIR_CONDITIONER,
+  APPLIANCE.HEAT_PUMP,
+  APPLIANCE.DEHUMIDIFIER,
+  APPLIANCE.WATER_HEATER,
+];
 export const isHeatPump = (record) => record.type === APPLIANCE.HEAT_PUMP;
 export const isDehumidifier = (record) => record.type === APPLIANCE.DEHUMIDIFIER;
 export const isAirConditioner = (record) => record.type === APPLIANCE.AIR_CONDITIONER;
+export const isWaterHeater = (record) => record.type === APPLIANCE.WATER_HEATER;
 
 // The Gladys side of each kind of unit: external ids, names, device payload,
 // features and values.
@@ -134,6 +162,14 @@ const KINDS = {
     build: buildDehumidifier,
     specs: dehumidifierFeatureSpecs,
     values: (record) => dehumidifierValues(record),
+  },
+  [APPLIANCE.WATER_HEATER]: {
+    noun: 'water heater',
+    ids: waterHeaterIds,
+    name: waterHeaterName,
+    build: buildWaterHeater,
+    specs: waterHeaterFeatureSpecs,
+    values: waterHeaterValues,
   },
 };
 const kindOf = (record) => KINDS[record.type] ?? KINDS[APPLIANCE.AIR_CONDITIONER];
@@ -351,7 +387,7 @@ export class MideaHub {
         errorCode: Number.isInteger(saved.errorCode) ? saved.errorCode : null,
       });
       if (!isAirConditioner(record)) {
-        // A heat pump or a dehumidifier keeps its summary as its capabilities.
+        // The other kinds keep their summary as their capabilities.
         record.caps = record.rawCaps?.known ? record.rawCaps : null;
         record.capsQueried = record.capsQueried && record.caps !== null;
       } else {
@@ -439,12 +475,14 @@ export class MideaHub {
       credentials: null,
       logger: createLogger({ name: 'midea-lan' }),
       // A heat pump pushes its state and energy counters between the reads,
-      // a dehumidifier its state.
+      // a dehumidifier and a water heater their state.
       onUnsolicited: isHeatPump(record)
         ? (frame) => this.track(this.heatPumpPush(record, frame))
         : isDehumidifier(record)
           ? (frame) => this.track(this.dehumidifierPush(record, frame))
-          : undefined,
+          : isWaterHeater(record)
+            ? (frame) => this.track(this.waterHeaterPush(record, frame))
+            : undefined,
     });
     return record;
   }
@@ -611,29 +649,43 @@ export class MideaHub {
     }
   }
 
+  /**
+   * The message protocol of a heat pump or water heater: the appliance answer
+   * gives it for every later frame; like midea-local, a unit that does not
+   * answer gets protocol 0. One lost answer does not fix it for ever: 0 is
+   * kept after three silent tries.
+   */
+  async messageProtocol(record) {
+    if (record.protocol !== null) {
+      return record.protocol;
+    }
+    const water = isWaterHeater(record);
+    const appliance = await record.lan.request(
+      water ? getCdApplianceCommand() : getApplianceCommand(),
+      water ? isCdApplianceAnswer : isApplianceAnswer,
+      { optional: true, retries: 1 },
+    );
+    const protocol = appliance ? appliance[8] : 0;
+    record.applianceMisses = appliance ? 0 : (record.applianceMisses ?? 0) + 1;
+    if (appliance || record.applianceMisses >= 3) {
+      record.protocol = protocol;
+    }
+    return protocol;
+  }
+
   /** The read that checks a session: the state query of the unit's kind. */
   async probe(record) {
     if (isDehumidifier(record)) {
       return record.lan.request(getA1StateCommand(), isA1State);
     }
+    if (isWaterHeater(record)) {
+      const protocol = await this.messageProtocol(record);
+      return record.lan.request(getCdQueryCommand({ protocol }), isCdState);
+    }
     if (!isHeatPump(record)) {
       return record.lan.request(getStateCommand(), isState);
     }
-    let protocol = record.protocol;
-    if (protocol === null) {
-      // The appliance answer gives the message protocol of every later frame;
-      // like midea-local, a unit that does not answer gets protocol 0. One lost
-      // answer does not fix it for ever: 0 is kept after three silent tries.
-      const appliance = await record.lan.request(getApplianceCommand(), isApplianceAnswer, {
-        optional: true,
-        retries: 1,
-      });
-      protocol = appliance ? decodeC3Response(appliance).protocol : 0;
-      record.applianceMisses = appliance ? 0 : (record.applianceMisses ?? 0) + 1;
-      if (appliance || record.applianceMisses >= 3) {
-        record.protocol = protocol;
-      }
-    }
+    const protocol = await this.messageProtocol(record);
     return record.lan.request(
       getQueryCommand(BODY_TYPE.BASIC, { protocol }),
       answersBody(BODY_TYPE.BASIC),
@@ -756,6 +808,19 @@ export class MideaHub {
   async queryCapabilities(record) {
     if (isHeatPump(record)) {
       await this.queryHeatPump(record);
+      return;
+    }
+    if (isWaterHeater(record)) {
+      // No capability query: what the unit has shows in its first state.
+      const { state } = decodeCdResponse(await this.probe(record));
+      const format = cdFormat(record.model, state);
+      if (!format) {
+        throw new Error('no setpoint limits in the first state yet');
+      }
+      record.rawCaps = summarizeWaterHeater(state, format);
+      record.caps = record.rawCaps;
+      record.state = waterHeaterReading(record, state).state;
+      record.capsQueried = true;
       return;
     }
     if (isDehumidifier(record)) {
@@ -1073,7 +1138,15 @@ export class MideaHub {
         ? await this.readHeatPump(record)
         : isDehumidifier(record)
           ? { state: decodeA1Response(await this.probe(record)).state, extra: {} }
-          : await this.readAc(record);
+          : isWaterHeater(record)
+            ? {
+                state: await this.waterHeaterState(
+                  record,
+                  decodeCdResponse(await this.probe(record)).state,
+                ),
+                extra: {},
+              }
+            : await this.readAc(record);
     } catch (err) {
       if (rethrow) {
         throw err;
@@ -1215,7 +1288,9 @@ export class MideaHub {
           // What the unit's own screen shows (E8...), the number for an air conditioner.
           error_display: isHeatPump(record)
             ? errorDisplay(state.errorCode)
-            : String(state.errorCode),
+            : isWaterHeater(record)
+              ? `#${state.errorCode}`
+              : String(state.errorCode),
         });
       }
       record.errorCode = state.errorCode;
@@ -1435,6 +1510,70 @@ export class MideaHub {
     logger.debug(`${this.label(record)}: unsolicited ${frame.toString('hex')}`);
   }
 
+  /**
+   * Send a water heater its power, mode and setpoint at once. Like
+   * midea-local, the echo of the command is not trusted for the state (its
+   * power bit is unreliable): only its hysteresis is kept for the next
+   * command, the settings are assumed, and the next read corrects them.
+   */
+  async sendWaterHeater(record, settings) {
+    record.commandSeq += 1;
+    const frame = setCdCommand(
+      {
+        ...settings,
+        encoding: record.caps.encoding,
+        trValue: record.trValue,
+        // tsMax: the unit's current limit, as midea-local sends it.
+        maxTemperature: record.state.temps?.max > 0 ? record.state.temps.max : record.caps.max,
+      },
+      { protocol: record.protocol ?? 0 },
+    );
+    let answer;
+    try {
+      answer = await record.lan.request(frame, isCdSetAnswer, { optional: true, retries: 1 });
+    } catch (err) {
+      if (err.unreachable) {
+        await this.failed(record, { now: true });
+        throw new Error(`${this.label(record)} does not answer at ${record.host}`, { cause: err });
+      }
+      throw err;
+    }
+    try {
+      const decoded = answer ? decodeCdResponse(answer) : null;
+      if (decoded?.kind === 'set') {
+        record.trValue = decoded.trValue;
+      }
+    } catch (err) {
+      logger.debug(`${this.label(record)}: ${err.message}`);
+    }
+    await this.applyReading(record, assumeWaterHeater(record.state, settings));
+  }
+
+  /** A water heater state in °C; what it teaches of the format is saved. */
+  async waterHeaterState(record, state) {
+    const reading = waterHeaterReading(record, state);
+    if (reading.changed) {
+      logger.info(`${this.label(record)}: temperature format ${JSON.stringify(record.caps)}`);
+      await this.save();
+    }
+    return reading.state;
+  }
+
+  /** The state a water heater pushes (notify2) after a change made on the unit. */
+  async waterHeaterPush(record, frame) {
+    try {
+      const decoded = decodeCdResponse(frame);
+      if (decoded.kind === 'state' && record.capsQueried) {
+        await this.applyReading(record, await this.waterHeaterState(record, decoded.state));
+        return;
+      }
+    } catch (err) {
+      logger.debug(`${this.label(record)}: ${err.message}`);
+      return;
+    }
+    logger.debug(`${this.label(record)}: unsolicited ${frame.toString('hex')}`);
+  }
+
   /** A Gladys command on a feature of one of the units. */
   async setValue(device, feature, value) {
     const record = this.require(device?.external_id);
@@ -1450,6 +1589,10 @@ export class MideaHub {
     }
     if (isDehumidifier(record)) {
       await this.sendDehumidifier(record, dehumidifierCommand(record, key, value));
+      return;
+    }
+    if (isWaterHeater(record)) {
+      await this.sendWaterHeater(record, waterHeaterCommand(record, key, value));
       return;
     }
     await this.send(record, applyCommand(record, key, value));

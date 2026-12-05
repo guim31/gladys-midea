@@ -3,10 +3,10 @@
   "type": "device",
   "name": "Midea",
   "description": {
-    "en": "Midea air conditioners, heat pumps, dehumidifiers and their rebrands, on the local network.",
-    "fr": "Climatiseurs, pompes à chaleur, déshumidificateurs Midea et marques dérivées, en réseau local.",
-    "de": "Midea-Klimaanlagen, Wärmepumpen, Luftentfeuchter und baugleiche Marken, im lokalen Netzwerk.",
-    "es": "Aires acondicionados, bombas de calor, deshumidificadores Midea y marcas afines, en red local."
+    "en": "Midea air conditioners, heat pumps, dehumidifiers, water heaters and rebrands, on the local network.",
+    "fr": "Climatiseurs, pompes à chaleur, déshumidificateurs, chauffe-eau Midea et dérivés, en réseau local.",
+    "de": "Midea-Klimaanlagen, Wärmepumpen, Luftentfeuchter, Warmwasserspeicher und Ableger, lokal im Netz.",
+    "es": "Aires acondicionados, bombas de calor, deshumidificadores, termos Midea y afines, en red local."
   },
   "version": "1.4.0",
   "docker_image": "ghcr.io/guim31/gladys-midea:1.4.0",
@@ -582,10 +582,10 @@
         "es": "Error del equipo"
       },
       "description": {
-        "en": "The air conditioner or heat pump reports a new error code.",
-        "fr": "Le climatiseur ou la pompe à chaleur signale un nouveau code erreur.",
-        "de": "Die Klimaanlage oder Wärmepumpe meldet einen neuen Fehlercode.",
-        "es": "El aire acondicionado o la bomba de calor indica un nuevo código de error."
+        "en": "The air conditioner, heat pump or water heater reports a new error code.",
+        "fr": "Le climatiseur, la pompe à chaleur ou le chauffe-eau signale un nouveau code erreur.",
+        "de": "Die Klimaanlage, Wärmepumpe oder der Warmwasserspeicher meldet einen neuen Fehlercode.",
+        "es": "El aire acondicionado, la bomba de calor o el termo indica un nuevo código de error."
       },
       "fields": [
         {
